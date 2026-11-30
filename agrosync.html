@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AGRO SYNC - A Tecnologia em Suas Mãos</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter, Plus Jakarta Sans & Arvo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Arvo:wght@700&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Leaflet.js CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        agroDark: '#1a380c',
+                        agroLeaf: '#659d32',
+                        agroLightGray: '#f0f0f0',
+                        agroInputGray: '#b5b5b5',
+                        agroPriceBlue: '#5e81f4',
+                        agroActionBlue: '#0077cc',
+                        forest: {
+                            950: '#0a130e',
+                            900: '#0d1812',
+                            850: '#122219',
+                            800: '#162b1f',
+                        },
+                        neon: {
+                            emerald: '#10b981',
+                            green: '#22c55e',
+                            lime: '#a3e635',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                        serifLogo: ['Arvo', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #ffffff;
+            color: #111827;
+            overflow-x: hidden;
+        }
+
+        .agro-logo-text {
+            font-family: 'Arvo', Georgia, serif;
+            letter-spacing: 0.03em;
+            text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.75);
+        }
+
+        .agro-hero-text {
+            font-family: 'Arvo', Georgia, serif;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.85);
+        }
+
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f0f0f0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1a380c;
+            border-radius: 9999px;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Climate & Precision Map Scoped Styles */
+        .climate-map-theme {
+            background-color: #0a130e;
+            color: #f3f4f6;
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 85% 45%, rgba(163, 230, 53, 0.05) 0%, transparent 45%);
+        }
+        .glass-card {
+            background: rgba(13, 24, 18, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.55);
+        }
+        .glass-card-hover {
+            transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .glass-card-hover:hover {
+            border-color: rgba(34, 197, 94, 0.32);
+            box-shadow: 0 16px 38px -6px rgba(16, 185, 129, 0.14);
+            transform: translateY(-2px);
+        }
+        .glass-pill {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            backdrop-filter: blur(10px);
+        }
+        .neon-glow {
+            box-shadow: 0 0 22px rgba(34, 197, 94, 0.35);
+        }
+        .delta-glow {
+            box-shadow: 0 0 14px rgba(163, 230, 53, 0.65);
+        }
+        #farm-map {
+            z-index: 1;
+            background-color: #08100b;
+        }
+        .leaflet-container {
+            font-family: 'Inter', sans-serif !important;
+        }
+        .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+            background: rgba(13, 24, 18, 0.94) !important;
+            color: #f3f4f6 !important;
+            border: 1px solid rgba(34, 197, 94, 0.35) !important;
+            backdrop-filter: blur(12px);
+            border-radius: 14px !important;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7) !important;
+        }
+        .leaflet-popup-close-button {
+            color: #9ca3af !important;
+        }
+        .leaflet-control-zoom a {
+            background-color: rgba(13, 24, 18, 0.88) !important;
+            color: #e5e7eb !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
+        }
+        .leaflet-control-zoom a:hover {
+            background-color: #162b1f !important;
+            color: #a3e635 !important;
+        }
+        .leaflet-control-attribution {
+            background: rgba(10, 19, 14, 0.75) !important;
+            color: #9ca3af !important;
+            font-size: 10px;
+        }
+        .leaflet-control-attribution a {
+            color: #34d399 !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- GLOBAL SIDE DRAWER (Hamburger Navigation) -->
+    <div id="sideDrawerBackdrop" onclick="toggleDrawer(false)" class="fixed inset-0 bg-black/50 z-40 hidden transition-opacity"></div>
+    <aside id="sideDrawer" class="fixed top-0 left-0 h-full w-72 bg-agroDark text-white z-50 transform -translate-x-full transition-transform duration-300 shadow-2xl flex flex-col justify-between">
+        <div>
+            <div class="p-6 border-b border-white/15 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <span class="agro-logo-text text-xl font-bold text-white">AGRO SYNC</span>
+                </div>
+                <button onclick="toggleDrawer(false)" class="p-2 rounded-lg hover:bg-white/10 text-white" aria-label="Fechar menu">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <nav class="p-4 space-y-2">
+                <button onclick="navigateTo('home'); toggleDrawer(false)" class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/10 flex items-center space-x-3 font-medium transition">
+                    <span>🏠</span><span>Início (Dashboard)</span>
+                </button>
+                <button onclick="navigateTo('catalog', 'seeds'); toggleDrawer(false)" class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/10 flex items-center space-x-3 font-medium transition">
+                    <span>🌱</span><span>Seeds and Grains (Insumos)</span>
+                </button>
+                <button onclick="navigateTo('catalog', 'livestock'); toggleDrawer(false)" class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/10 flex items-center space-x-3 font-medium transition">
+                    <span>🐄</span><span>Livestock farming (Pecuária)</span>
+                </button>
+                <button onclick="navigateTo('catalog', 'machinery'); toggleDrawer(false)" class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/10 flex items-center space-x-3 font-medium transition">
+                    <span>🚜</span><span>Machinery (Máquinas)</span>
+                </button>
+                <button onclick="navigateTo('climate-map'); toggleDrawer(false)" class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/10 flex items-center space-x-3 font-medium transition text-lime-300">
+                    <span>🛰️</span><span>Clima & Mapa de Precisão</span>
+                </button>
+                <div class="border-t border-white/15 my-2 pt-2">
+                    <button onclick="navigateTo('post'); toggleDrawer(false)" class="w-full text-left px-4 py-3 rounded-xl bg-agroLeaf text-white hover:bg-agroLeaf/90 flex items-center space-x-3 font-semibold transition shadow">
+                        <span>➕</span><span>Postar Produto</span>
+                    </button>
+                </div>
+                <button onclick="openCartModal(); toggleDrawer(false)" class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/10 flex items-center justify-between font-medium transition">
+                    <div class="flex items-center space-x-3"><span>🛒</span><span>Meu Carrinho</span></div>
+                    <span id="drawerCartCount" class="bg-agroLeaf text-white text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
+                </button>
+            </nav>
+        </div>
+        <div class="p-4 border-t border-white/15">
+            <div class="px-4 py-2 text-xs text-white/70 mb-2">Logado como: <strong id="drawerUserLabel" class="text-white">Produtor Rural</strong></div>
+            <button onclick="logoutUser(); toggleDrawer(false)" class="w-full text-left px-4 py-3 rounded-xl hover:bg-red-600/30 text-red-200 flex items-center space-x-3 font-medium transition">
+                <span>🚪</span><span>Sair da Conta</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- GLOBAL TOAST / MESSAGE NOTIFICATION (Replaces alert()) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+    <!-- GLOBAL MODAL CONTAINER (For Cart, Stores, Cooperatives, Weather, Checkout) -->
+    <div id="globalModalBackdrop" onclick="closeGlobalModal()" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
+        <div id="globalModalContent" onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl fade-in max-h-[90vh] overflow-y-auto">
+            <!-- Dynamic Modal Content -->
+        </div>
+    </div>
+
+    <!-- MAIN APPLICATION CONTAINER -->
+    <main id="appRoot" class="flex-1 flex flex-col"></main>
+
+    <script>
+        // ==========================================
+        // 1. INITIAL PRODUCT DATA (EXACT MOCKUP ITEMS)
+        // ==========================================
+        const initialProducts = [
+            // SEEDS AND GRAINS (Screen 9)
+            {
+                id: 'seed-1',
+                category: 'seeds',
+                title: 'Sementes de Milho',
+                detailTitle: 'Sementes de Milho Híbrido Alta Produtividade',
+                location: 'mamborê - paraná',
+                price: 0.99,
+                image: 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=800&q=80',
+                description: 'Sementes de milho selecionadas com alto vigor germinativo, resistência a pragas foliares e excelente adaptação ao clima do Paraná e Centro-Oeste. Ideal para safra e safrinha.'
+            },
+            {
+                id: 'seed-2',
+                category: 'seeds',
+                title: 'Semente de Soja',
+                detailTitle: 'Semente de Soja Intacta RR2 PRO',
+                location: 'mamborê - paraná',
+                price: 16.90,
+                image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=80',
+                description: 'Cultivar de soja com ciclo precoce, alto teto produtivo e tolerância ao acamamento. Tratamento industrial de sementes incluso para proteção inicial.'
+            },
+            {
+                id: 'seed-3',
+                category: 'seeds',
+                title: 'Sementes de Coentro',
+                detailTitle: 'Sementes de Coentro Verdão Selecionadas',
+                location: 'Maringá - paraná',
+                price: 6.50,
+                image: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=800&q=80',
+                description: 'Sementes de coentro de folhagem vigorosa, aroma intenso e colheita rápida (35 a 45 dias). Ótima resistência ao pendoamento precoce.'
+            },
+            {
+                id: 'seed-4',
+                category: 'seeds',
+                title: 'Sementes de Arroz',
+                detailTitle: 'Sementes de Arroz Irrigado e Sequeiro',
+                location: 'Minas Gerais - MG',
+                price: 76.20,
+                image: 'https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=800&q=80',
+                description: 'Grãos longos e finos com excelente rendimento de engenho, alta pureza varietal e resistência à brusone.'
+            },
+            {
+                id: 'seed-5',
+                category: 'seeds',
+                title: 'Feijão',
+                detailTitle: 'Sementes de Feijão Carioca Pérola',
+                location: 'São Paulo - SP',
+                price: 2.50,
+                image: 'https://images.unsplash.com/photo-1551462147-ff29053bfc14?auto=format&fit=crop&w=800&q=80',
+                description: 'Sementes certificadas de feijão carioca com grãos claros, rápido cozimento e excelente desempenho produtivo.'
+            },
+            {
+                id: 'seed-6',
+                category: 'seeds',
+                title: 'Semente de Algodão',
+                detailTitle: 'Sementes de Algodão selecionados',
+                location: 'Mato Groso - MT',
+                price: 800.00,
+                image: 'https://images.unsplash.com/photo-1594897030264-ab7d87efc473?auto=format&fit=crop&w=800&q=80',
+                description: 'Sementes de algodão deslintadas quimicamente de alta qualidade genética. Fibra longa, resistência a nematóides e alto rendimento de pluma no cerrado.'
+            },
+
+            // LIVESTOCK FARMING (Screen 10)
+            {
+                id: 'live-1',
+                category: 'livestock',
+                title: 'Boi Nelore Adulto - UNIDADE',
+                detailTitle: 'Boi Nelore Adulto P.O. - UNIDADE',
+                location: 'mamborê - paraná',
+                price: 3562.90,
+                image: 'https://images.unsplash.com/photo-1546445317-29f4545e9d53?auto=format&fit=crop&w=800&q=80',
+                description: 'Exemplar Nelore de excelente estrutura óssea, ganho de peso comprovado a pasto, vacinação rigorosamente em dia e GTA emitida na retirada.'
+            },
+            {
+                id: 'live-2',
+                category: 'livestock',
+                title: 'Galinha caipira - UNIDADE',
+                detailTitle: 'Galinha Caipira Poedeira - UNIDADE',
+                location: 'mamborê - paraná',
+                price: 150.90,
+                image: 'https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?auto=format&fit=crop&w=800&q=80',
+                description: 'Ave rústica criada solta, ideal para produção de ovos caipiras de gema pigmentada e excelente adaptação a sítios e chácaras.'
+            },
+            {
+                id: 'live-3',
+                category: 'livestock',
+                title: 'Pavão arlequin - UNIDADE',
+                detailTitle: 'Pavão Arlequim Ornamental - UNIDADE',
+                location: 'Maringá - paraná',
+                price: 1750.90,
+                image: 'https://images.unsplash.com/photo-1511208687438-2c5a5abb810c?auto=format&fit=crop&w=800&q=80',
+                description: 'Ave ornamental de plumagem exuberante e saudável, criada em criatório legalizado com acompanhamento veterinário.'
+            },
+            {
+                id: 'live-4',
+                category: 'livestock',
+                title: 'Porco filhote - UNIDADE',
+                detailTitle: 'Leitão / Porco Filhote Desmamado - UNIDADE',
+                location: 'Paraguai - Py',
+                price: 500.80,
+                image: 'https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=800&q=80',
+                description: 'Leitão saudável, vermifugado e vacinado, com ótima conversão alimentar para engorda ou criação.'
+            },
+            {
+                id: 'live-5',
+                category: 'livestock',
+                title: 'Pato - UNIDADE',
+                detailTitle: 'Pato Branco Rural - UNIDADE',
+                location: 'São Paulo - SP',
+                price: 90.00,
+                image: 'https://images.unsplash.com/photo-1459682687441-7761439a709d?auto=format&fit=crop&w=800&q=80',
+                description: 'Pato jovem muito resistente e dócil, ideal para propriedades rurais com açudes ou áreas alagadas.'
+            },
+            {
+                id: 'live-6',
+                category: 'livestock',
+                title: 'Papagaio - UNIDADE',
+                detailTitle: 'Papagaio Verdadeiro Anilhado - UNIDADE',
+                location: 'Rio de Janeiro - RJ',
+                price: 4000.00,
+                image: 'https://images.unsplash.com/photo-1552728089-57bdde30beb3?auto=format&fit=crop&w=800&q=80',
+                description: 'Ave silvestre legalizada com anilha oficial IBAMA e nota fiscal de criadouro autorizado. Muito dócil e vocal.'
+            },
+
+            // MACHINERY (Screen 11)
+            {
+                id: 'mach-1',
+                category: 'machinery',
+                title: 'Trator agrícola John Deere 6R 250',
+                detailTitle: 'Trator Agrícola John Deere 6R 250 4x4',
+                location: 'Campo Mourão - paraná',
+                price: 2000000.00,
+                image: 'https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80',
+                description: 'Potência nominal de 250 cv, transmissão AutoPowr, piloto automático integrado JDLink e cabine CommandView III com ar-condicionado.'
+            },
+            {
+                id: 'mach-2',
+                category: 'machinery',
+                title: 'Colheitadeira de grãos John Deere Série S S550',
+                detailTitle: 'Colheitadeira de Grãos John Deere Série S S550',
+                location: 'Campo Mourão - paraná',
+                price: 670000.00,
+                image: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=800&q=80',
+                description: 'Sistema de rotor único TriStream, baixa perda de grãos, plataforma draper de alta vazão e telemetria completa.'
+            },
+            {
+                id: 'mach-3',
+                category: 'machinery',
+                title: 'Pá carregadeira articulada Gehl',
+                detailTitle: 'Pá Carregadeira Articulada Gehl Compacta',
+                location: 'Maringá - paraná',
+                price: 700000.00,
+                image: 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=800&q=80',
+                description: 'Excelente manobrabilidade em espaços reduzidos, tração hidrostática nas 4 rodas e alta capacidade de elevação.'
+            },
+            {
+                id: 'mach-4',
+                category: 'machinery',
+                title: 'Escavadeira hidráulica de esteiras Sinomach ZG135S',
+                detailTitle: 'Escavadeira Hidráulica de Esteiras Sinomach ZG135S',
+                location: 'Curitiba - PR',
+                price: 700000.00,
+                image: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=80',
+                description: 'Ideal para abertura de canais de irrigação, curvas de nível e terraplanagem pesada na fazenda.'
+            },
+            {
+                id: 'mach-5',
+                category: 'machinery',
+                title: 'Drone agrícola pulverizador IoTechWorld Agribot A6',
+                detailTitle: 'Drone Agrícola Pulverizador IoTechWorld Agribot A6',
+                location: 'São Paulo - SP',
+                price: 85000.00,
+                image: 'https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&w=800&q=80',
+                description: 'Tanque de 30 litros, radar anticolisão omnidirecional, mapeamento RTK centimétrico e bicos centrífugos de ultra baixo volume.'
+            },
+            {
+                id: 'mach-6',
+                category: 'machinery',
+                title: 'Trator agricola Massey Ferguson 4290 Turbo',
+                detailTitle: 'Trator Agrícola Massey Ferguson 4290 Turbo 4x4',
+                location: 'Rio Grande do Sul - RS',
+                price: 275000.00,
+                image: 'https://images.unsplash.com/photo-1530267981375-f0de937f5f13?auto=format&fit=crop&w=800&q=80',
+                description: 'Motor AGCO Power turbinado de 105 cv, baixo consumo de combustível, mecânica simples e robusta para o dia a dia no campo.'
+            }
+        ];
+
+        // ==========================================
+        // 2. APPLICATION STATE
+        // ==========================================
+        const state = {
+            currentScreen: 'welcome', // 'welcome', 'login-user', 'login-google', 'login-email', 'login-phone', 'home', 'catalog', 'detail', 'post', 'climate-map'
+            catalogCategory: 'seeds', // 'seeds', 'livestock', 'machinery'
+            selectedProduct: initialProducts[5], // Defaults to Semente de Algodão (Screen 12)
+            searchQuery: '',
+            userEmail: 'lui*****@gmail.com',
+            isLoggedIn: false,
+            products: [...initialProducts],
+            cart: [],
+            carouselSlide: 0,
+            uploadedImagePreview: null
+        };
+
+        // ==========================================
+        // 2B. CLIMATE & PRECISION MAP DATA (MAPAagrosyncluiza.html)
+        // ==========================================
+        const FARMS_DATA = {
+            sorriso: {
+                name: 'Fazenda Santa Clara',
+                city: 'Sorriso - MT',
+                center: [-12.5425, -55.7211],
+                zoom: 13,
+                areaTotal: '2.480 ha',
+                ndviAvg: '0.84',
+                ndviTrend: '+0.04 sem',
+                rain7d: '48 mm',
+                weather: {
+                    temp: 27,
+                    feelsLike: 29,
+                    condition: 'Parcialmente Nublado',
+                    icon: 'cloud-sun',
+                    humidity: '68%',
+                    wind: '9.5 km/h NE',
+                    rainToday: '4.2 mm',
+                    eto: '4.6 mm/d',
+                    dewPoint: '20.5°C',
+                    leafWetness: '35 min',
+                    deltaT: 5.4,
+                    deltaStatus: 'Faixa Ótima',
+                    sprayStatus: 'IDEAL',
+                    sprayDesc: 'Baixo risco de deriva/evaporação',
+                    alertTitle: 'Condição Favorável para Aplicação Foliar',
+                    alertDesc: 'Umidade relativa em 68% e ventos leves de 9.5 km/h garantem excelente deposição de gotas nas próximas 4 horas.',
+                    alertBadge: 'Operação Liberada',
+                    forecast: [
+                        { day: 'Hoje', icon: 'cloud-sun', min: 21, max: 29, rain: '4mm' },
+                        { day: 'Ter', icon: 'cloud-rain', min: 20, max: 27, rain: '14mm' },
+                        { day: 'Qua', icon: 'cloud-lightning', min: 20, max: 26, rain: '18mm' },
+                        { day: 'Qui', icon: 'cloud-sun', min: 21, max: 30, rain: '2mm' },
+                        { day: 'Sex', icon: 'sun', min: 22, max: 32, rain: '0mm' },
+                        { day: 'Sáb', icon: 'cloud-sun', min: 21, max: 31, rain: '3mm' },
+                        { day: 'Dom', icon: 'cloud-rain', min: 20, max: 28, rain: '7mm' }
+                    ]
+                },
+                plots: [
+                    {
+                        id: 'T01',
+                        name: 'Talhão 01 • Pivô Central',
+                        crop: 'Soja Intacta RR2 PRO • Safra 2026/27',
+                        area: '640 ha',
+                        stage: 'R5.1 (Granação)',
+                        ndvi: 0.87,
+                        moisture: 34,
+                        yieldEst: '74.5 sc/ha',
+                        health: 'Vigor Alto',
+                        recommendation: 'Manter monitoramento preventivo de ferrugem-asiática nas bordaduras sul. Janela de pulverização favorável nas próximas horas.',
+                        coords: [
+                            [-12.5310, -55.7340],
+                            [-12.5310, -55.7160],
+                            [-12.5430, -55.7160],
+                            [-12.5430, -55.7340]
+                        ]
+                    },
+                    {
+                        id: 'T02',
+                        name: 'Talhão 02 • Chapadão Norte',
+                        crop: 'Soja Ciclo Médio • Safra 2026/27',
+                        area: '720 ha',
+                        stage: 'R4 (Vagem Plena)',
+                        ndvi: 0.85,
+                        moisture: 31,
+                        yieldEst: '71.8 sc/ha',
+                        health: 'Vigor Alto',
+                        recommendation: 'Excelente uniformidade de dossel. Programar aplicação foliar de boro e potássio para enchimento de grãos.',
+                        coords: [
+                            [-12.5310, -55.7140],
+                            [-12.5310, -55.6960],
+                            [-12.5430, -55.6960],
+                            [-12.5430, -55.7140]
+                        ]
+                    },
+                    {
+                        id: 'T03',
+                        name: 'Talhão 03 • Várzea Sul',
+                        crop: 'Milho Safrinha (Pré-plantio)',
+                        area: '580 ha',
+                        stage: 'Dessecação',
+                        ndvi: 0.62,
+                        moisture: 39,
+                        yieldEst: '128.0 sc/ha',
+                        health: 'Atenção Hídrica',
+                        recommendation: 'Teor de umidade elevado na baixada sul. Aguardar 24h de insolação antes da entrada das semeadoras.',
+                        coords: [
+                            [-12.5450, -55.7340],
+                            [-12.5450, -55.7160],
+                            [-12.5570, -55.7160],
+                            [-12.5570, -55.7340]
+                        ]
+                    },
+                    {
+                        id: 'T04',
+                        name: 'Talhão 04 • Reserva Leste',
+                        crop: 'Algodão Adensado • Safra 2026/27',
+                        area: '540 ha',
+                        stage: 'B4 (Botão Floral)',
+                        ndvi: 0.89,
+                        moisture: 33,
+                        yieldEst: '315 @/ha',
+                        health: 'Vigor Máximo',
+                        recommendation: 'Aplicar regulador de crescimento conforme taxa variável gerada pelo mapa NDVI de alta resolução.',
+                        coords: [
+                            [-12.5450, -55.7140],
+                            [-12.5450, -55.6960],
+                            [-12.5570, -55.6960],
+                            [-12.5570, -55.7140]
+                        ]
+                    }
+                ]
+            },
+            rioverde: {
+                name: 'Fazenda Boa Esperança',
+                city: 'Rio Verde - GO',
+                center: [-17.7924, -50.9192],
+                zoom: 13,
+                areaTotal: '1.950 ha',
+                ndviAvg: '0.79',
+                ndviTrend: '+0.02 sem',
+                rain7d: '22 mm',
+                weather: {
+                    temp: 31,
+                    feelsLike: 33,
+                    condition: 'Sol com Poucas Nuvens',
+                    icon: 'sun',
+                    humidity: '49%',
+                    wind: '14.2 km/h E',
+                    rainToday: '0.0 mm',
+                    eto: '5.8 mm/d',
+                    dewPoint: '18.9°C',
+                    leafWetness: '0 min',
+                    deltaT: 8.6,
+                    deltaStatus: 'Atenção • Adjuvante',
+                    sprayStatus: 'ATENÇÃO',
+                    sprayDesc: 'Uso obrigatório de antideriva/óleo',
+                    alertTitle: 'Alerta de Delta T Elevado (8.6°C)',
+                    alertDesc: 'Baixa umidade relativa (49%) aumenta o risco de evaporação de gotas finas. Utilize pontas de gota grossa e adjuvante.',
+                    alertBadge: 'Restrição Moderada',
+                    forecast: [
+                        { day: 'Hoje', icon: 'sun', min: 20, max: 32, rain: '0mm' },
+                        { day: 'Ter', icon: 'sun', min: 21, max: 33, rain: '0mm' },
+                        { day: 'Qua', icon: 'cloud-sun', min: 20, max: 31, rain: '2mm' },
+                        { day: 'Qui', icon: 'cloud-rain', min: 19, max: 28, rain: '12mm' },
+                        { day: 'Sex', icon: 'cloud-sun', min: 19, max: 29, rain: '5mm' },
+                        { day: 'Sáb', icon: 'sun', min: 20, max: 31, rain: '0mm' },
+                        { day: 'Dom', icon: 'cloud-sun', min: 20, max: 30, rain: '3mm' }
+                    ]
+                },
+                plots: [
+                    {
+                        id: 'RV01',
+                        name: 'Talhão 01 • Espigão',
+                        crop: 'Soja Precoce • Safra 2026/27',
+                        area: '680 ha',
+                        stage: 'R5.3 (Enchimento)',
+                        ndvi: 0.82,
+                        moisture: 25,
+                        yieldEst: '69.0 sc/ha',
+                        health: 'Estresse Leve',
+                        recommendation: 'Déficit hídrico moderado detectado na face oeste. Priorizar irrigação suplementar no pivô 01.',
+                        coords: [
+                            [-17.7810, -50.9320],
+                            [-17.7810, -50.9140],
+                            [-17.7920, -50.9140],
+                            [-17.7920, -50.9320]
+                        ]
+                    },
+                    {
+                        id: 'RV02',
+                        name: 'Talhão 02 • Córrego Fundo',
+                        crop: 'Milho Alto Potencial',
+                        area: '650 ha',
+                        stage: 'VT (Pendoamento)',
+                        ndvi: 0.84,
+                        moisture: 30,
+                        yieldEst: '142.0 sc/ha',
+                        health: 'Vigor Alto',
+                        recommendation: 'Fase crítica de demanda hídrica. Monitorar cigarrinha-do-milho nas armadilhas georreferenciadas.',
+                        coords: [
+                            [-17.7810, -50.9120],
+                            [-17.7810, -50.8960],
+                            [-17.7920, -50.8960],
+                            [-17.7920, -50.9120]
+                        ]
+                    },
+                    {
+                        id: 'RV03',
+                        name: 'Talhão 03 • Cerradinho',
+                        crop: 'Sorgo Granífero',
+                        area: '620 ha',
+                        stage: 'V8 (Vegetativo)',
+                        ndvi: 0.71,
+                        moisture: 23,
+                        yieldEst: '88.0 sc/ha',
+                        health: 'Estável',
+                        recommendation: 'Cultura tolerante ao veranico atual. Realizar adubação nitrogenada de cobertura antes da chuva de quinta.',
+                        coords: [
+                            [-17.7940, -50.9280],
+                            [-17.7940, -50.9040],
+                            [-17.8050, -50.9040],
+                            [-17.8050, -50.9280]
+                        ]
+                    }
+                ]
+            },
+            londrina: {
+                name: 'Estância Araucária',
+                city: 'Londrina - PR',
+                center: [-23.3103, -51.1628],
+                zoom: 13,
+                areaTotal: '1.420 ha',
+                ndviAvg: '0.88',
+                ndviTrend: '+0.05 sem',
+                rain7d: '64 mm',
+                weather: {
+                    temp: 24,
+                    feelsLike: 25,
+                    condition: 'Céu Limpo com Brisa',
+                    icon: 'cloud-sun',
+                    humidity: '74%',
+                    wind: '7.8 km/h SE',
+                    rainToday: '1.5 mm',
+                    eto: '3.9 mm/d',
+                    dewPoint: '19.1°C',
+                    leafWetness: '50 min',
+                    deltaT: 4.1,
+                    deltaStatus: 'Excelente',
+                    sprayStatus: 'IDEAL',
+                    sprayDesc: 'Condição atmosférica perfeita',
+                    alertTitle: 'Excelente Janela Operacional no Norte do Paraná',
+                    alertDesc: 'Temperatura amena (24°C) e Delta T de 4.1°C proporcionam máxima eficiência agronômica para defensivos e bioinsumos.',
+                    alertBadge: 'Operação Liberada',
+                    forecast: [
+                        { day: 'Hoje', icon: 'cloud-sun', min: 17, max: 25, rain: '1mm' },
+                        { day: 'Ter', icon: 'sun', min: 18, max: 27, rain: '0mm' },
+                        { day: 'Qua', icon: 'cloud-rain', min: 18, max: 24, rain: '22mm' },
+                        { day: 'Qui', icon: 'cloud-rain', min: 17, max: 22, rain: '28mm' },
+                        { day: 'Sex', icon: 'cloud-sun', min: 16, max: 24, rain: '4mm' },
+                        { day: 'Sáb', icon: 'sun', min: 16, max: 26, rain: '0mm' },
+                        { day: 'Dom', icon: 'cloud-sun', min: 17, max: 27, rain: '9mm' }
+                    ]
+                },
+                plots: [
+                    {
+                        id: 'LD01',
+                        name: 'Talhão 01 • Terra Roxa A',
+                        crop: 'Soja Convencional • Safra 2026/27',
+                        area: '510 ha',
+                        stage: 'R5.5 (Maturação Fisiológica)',
+                        ndvi: 0.89,
+                        moisture: 37,
+                        yieldEst: '78.2 sc/ha',
+                        health: 'Vigor Máximo',
+                        recommendation: 'Potencial produtivo recorde em solo argiloso. Preparar logística de colhedoras para os próximos 12 dias.',
+                        coords: [
+                            [-23.2990, -51.1750],
+                            [-23.2990, -51.1580],
+                            [-23.3100, -51.1580],
+                            [-23.3100, -51.1750]
+                        ]
+                    },
+                    {
+                        id: 'LD02',
+                        name: 'Talhão 02 • Encosta Café',
+                        crop: 'Café Arábica Irrigado',
+                        area: '430 ha',
+                        stage: 'Granação de Frutos',
+                        ndvi: 0.90,
+                        moisture: 36,
+                        yieldEst: '54.0 sc/ha',
+                        health: 'Vigor Máximo',
+                        recommendation: 'Monitorar bicho-mineiro nas faces norte expostas ao sol. Umidade do solo em nível ótimo.',
+                        coords: [
+                            [-23.2990, -51.1560],
+                            [-23.2990, -51.1400],
+                            [-23.3100, -51.1400],
+                            [-23.3100, -51.1560]
+                        ]
+                    },
+                    {
+                        id: 'LD03',
+                        name: 'Talhão 03 • Ribeirão',
+                        crop: 'Milho Silagem / Grão',
+                        area: '480 ha',
+                        stage: 'R2 (Grão Bolha D’água)',
+                        ndvi: 0.85,
+                        moisture: 38,
+                        yieldEst: '151.0 sc/ha',
+                        health: 'Vigor Alto',
+                        recommendation: 'Manter acompanhamento de umidade foliar devido ao orvalho matinal prolongado.',
+                        coords: [
+                            [-23.3120, -51.1710],
+                            [-23.3120, -51.1460],
+                            [-23.3220, -51.1460],
+                            [-23.3220, -51.1710]
+                        ]
+                    }
+                ]
+            }
+        };
+
+        const mapState = {
+            currentFarmKey: 'sorriso',
+            currentLayer: 'satellite',
+            selectedPlotIndex: 0,
+            map: null,
+            baseTileLayer: null,
+            polygonLayers: []
+        };
+// ... existing code ... -->
+                        <div class="pt-1 text-base text-black flex items-center gap-1.5">
+                            <span>Já tem uma conta?</span>
+                            <button type="submit" class="font-extrabold text-black hover:underline cursor-pointer">Entrar</button>
+                        </div>
+                    </form>
+
+                    <div class="h-6"></div>
+                </div>
+            `;
+        }
+
+        function handleCredentialLogin() {
+            const val = document.getElementById('loginIdentifierInput')?.value?.trim();
+            completeLogin(val || 'Produtor AgroSync');
+        }
+
+        // SCREEN 3: Google Account Picker (caapp3.png)
+        function renderGoogleAccountScreen() {
+            return `
+                <div class="min-h-screen bg-white flex flex-col justify-center py-12 px-6 sm:px-12 fade-in">
+                    <div class="max-w-4xl w-full mx-auto">
+                        <button onclick="navigateTo('welcome')" class="text-sm font-semibold text-gray-500 hover:text-black mb-8 inline-flex items-center gap-1">
+                            <span>←</span><span>Voltar</span>
+                        </button>
+
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+                            <!-- Left Column: Google G + Escolha uma conta -->
+                            <div class="md:col-span-5 space-y-5">
+                                <svg class="w-12 h-12" viewBox="0 0 24 24">
+                                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                                    <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                                </svg>
+                                <h1 class="text-3xl sm:text-4xl font-extrabold text-black tracking-tight">
+                                    Escolha uma conta
+                                </h1>
+                                <p class="text-sm text-gray-500">para prosseguir para o <strong>AGRO SYNC</strong></p>
+                            </div>
+
+                            <!-- Right Column: Account Rows -->
+                            <div class="md:col-span-7 divide-y divide-gray-300 border-b border-gray-300">
+                                <!-- Saved Account -->
+                                <button onclick="completeLogin('lui*****@gmail.com')" class="w-full py-4 px-2 flex items-center space-x-4 hover:bg-gray-50 transition text-left">
+                                    <div class="w-10 h-10 rounded-full bg-slate-800 text-amber-300 flex items-center justify-center font-bold text-sm overflow-hidden border border-gray-300">
+                                        <span>🐱</span>
+                                    </div>
+                                    <span class="font-bold text-gray-800 text-base">lui*****@gmail.com</span>
+                                </button>
+
+                                <!-- Escolher outra conta -->
+                                <button onclick="navigateTo('login-email')" class="w-full py-4 px-2 flex items-center space-x-4 hover:bg-gray-50 transition text-left">
+                                    <div class="w-10 h-10 rounded-full border border-gray-400 text-gray-400 flex items-center justify-center">
+                                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                                    </div>
+                                    <span class="font-bold text-gray-800 text-base">Escolher outra conta</span>
+                                </button>
+
+                                <!-- Remover conta -->
+                                <button onclick="showToast('Selecione uma conta para remover das sessões salvas.')" class="w-full py-4 px-2 flex items-center space-x-4 hover:bg-gray-50 transition text-left">
+                                    <div class="w-10 h-10 rounded-full border border-gray-400 text-gray-400 flex items-center justify-center relative">
+                                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                                        <span class="absolute -right-1 top-1 text-xs font-bold text-gray-500">−</span>
+                                    </div>
+                                    <span class="font-bold text-gray-800 text-base">Remover conta</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // SCREEN 7: Home / Dashboard Screen (6.jpg)
+        function renderHomeScreen() {
+            const totalCart = state.cart.reduce((acc, i) => acc + i.qty, 0);
+            return `
+                <div class="min-h-screen bg-white flex flex-col fade-in">
+                    <!-- Top Dark Green Bar -->
+                    <header class="bg-agroDark text-white px-4 sm:px-8 py-2.5 flex items-center justify-between gap-3 sticky top-0 z-30 shadow-md">
+                        <div class="flex items-center gap-3">
+                            <button onclick="toggleDrawer(true)" class="p-1.5 rounded-lg hover:bg-white/10" aria-label="Menu">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                            </button>
+                            ${renderAgroLogo('small')}
+                        </div>
+
+                        <!-- Search Pill -->
+                        <form onsubmit="event.preventDefault(); handleHomeSearch();" class="flex-1 max-w-xl mx-2">
+                            <div class="relative flex items-center">
+                                <input id="homeSearchInput" type="text" placeholder="PESQUISAR..." value="${state.searchQuery}"
+                                    class="w-full bg-white text-gray-800 placeholder-gray-400 text-xs sm:text-sm font-medium rounded-full py-1.5 sm:py-2 pl-4 pr-10 focus:outline-none focus:ring-2 focus:ring-agroLeaf">
+                                <button type="submit" class="absolute right-3 text-gray-600 hover:text-agroDark">
+                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Cart + Location Map + User Profile Icons -->
+                        <div class="flex items-center gap-2 sm:gap-3">
+                            <button onclick="navigateTo('climate-map')" title="Clima & Mapa de Precisão" class="p-1.5 rounded-full hover:bg-white/10 transition text-lime-300">
+                                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                            </button>
+                            <button onclick="openCartModal()" class="relative p-1.5 rounded-full hover:bg-white/10 transition" title="Carrinho">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                                <span id="headerCartBadge" class="${totalCart === 0 ? 'hidden' : ''} absolute -top-1 -right-1 bg-agroLeaf text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">${totalCart}</span>
+                            </button>
+                            <button onclick="toggleDrawer(true)" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-white flex items-center justify-center hover:bg-white/10 transition" title="Perfil">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                            </button>
+                        </div>
+                    </header>
+
+                    <!-- Hero Banner with Tractor Spraying Sunset Field -->
+                    <section class="relative w-full h-56 sm:h-72 md:h-80 overflow-hidden bg-agroDark">
+                        <img src="https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=1600&q=80"
+                             alt="Trator pulverizando lavoura ao pôr do sol"
+                             onerror="this.src='https://placehold.co/1600x500/1a380c/ffffff?text=AGRO+SYNC'"
+                             class="w-full h-full object-cover object-center brightness-90">
+                        <div class="absolute inset-0 bg-gradient-to-r from-black/20 via-transparent to-black/55"></div>
+                        
+                        <div class="absolute inset-0 max-w-6xl mx-auto px-6 sm:px-12 flex flex-col justify-center items-end text-right">
+                            <div class="leading-none">
+                                <span class="agro-hero-text block text-white font-bold text-4xl sm:text-6xl md:text-7xl tracking-wider mr-8 sm:mr-16">AGRO</span>
+                                <span class="agro-hero-text block text-white font-bold text-4xl sm:text-6xl md:text-7xl tracking-wider mt-1">SYNC</span>
+                            </div>
+                            <p class="text-white font-extrabold text-xs sm:text-base md:text-lg tracking-widest uppercase mt-3 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
+                                A TECNOLOGIA EM SUAS MÃOS
+                            </p>
+                        </div>
+                    </section>
+
+                    <!-- Main Content Body -->
+                    <div class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+                        
+                        <!-- Dark Green Rounded Pill Sub-Navigation Bar -->
+                        <nav class="bg-agroDark text-white rounded-full px-5 sm:px-10 py-3 flex flex-wrap items-center justify-around gap-3 shadow-md text-xs sm:text-sm md:text-base font-bold">
+                            <button onclick="navigateTo('catalog', 'machinery')" class="hover:text-lime-300 transition">Máquinas</button>
+                            <button onclick="navigateTo('catalog', 'seeds')" class="hover:text-lime-300 transition">Insumos</button>
+                            <button onclick="openInfoModal('onde-comprar')" class="hover:text-lime-300 transition inline-flex items-center gap-1.5">
+                                <span>Onde comprar</span>
+                                <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                            </button>
+                            <button onclick="openInfoModal('cooperativas')" class="hover:text-lime-300 transition inline-flex items-center gap-1.5">
+                                <span>Cooperativas Locais</span>
+                                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                            </button>
+                            <button onclick="navigateTo('post')" class="bg-agroLeaf hover:bg-lime-600 text-white px-3.5 py-1 rounded-full text-xs font-extrabold transition shadow">
+                                + Anunciar
+                            </button>
+                        </nav>
+
+                        <!-- Wide Feature Banner: "O futuro começa aqui - INO VA ÇÃO" -->
+                        <div onclick="navigateTo('catalog', 'seeds')" class="cursor-pointer relative rounded-2xl overflow-hidden h-48 sm:h-60 shadow-lg group">
+                            <img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1400&q=80"
+                                 alt="Plantação de soja verde - Inovação"
+                                 class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                            <div class="absolute inset-0 bg-black/25"></div>
+
+                            <!-- Top-left tag -->
+                            <div class="absolute top-3 left-0 bg-white/85 backdrop-blur-sm px-4 py-1 border-b-2 border-teal-600">
+                                <span class="text-teal-900 font-serifLogo font-bold text-xs sm:text-sm">O futuro começa aqui</span>
+                            </div>
+
+                            <!-- Stepped INO / VA / ÇÃO blocks -->
+                            <div class="absolute inset-0 flex flex-col justify-center items-center px-4">
+                                <div class="w-full max-w-lg space-y-1.5">
+                                    <div class="flex justify-start pl-6 sm:pl-12">
+                                        <span class="bg-agroDark/85 text-white font-serifLogo font-bold text-2xl sm:text-4xl px-5 py-1 tracking-widest border-b-2 border-white">INO</span>
+                                    </div>
+                                    <div class="flex justify-center">
+                                        <span class="bg-agroDark/85 text-white font-serifLogo font-bold text-2xl sm:text-4xl px-6 py-1 tracking-widest border-b-2 border-white">VA</span>
+                                    </div>
+                                    <div class="flex justify-end pr-6 sm:pr-12">
+                                        <span class="bg-agroDark/85 text-white font-serifLogo font-bold text-2xl sm:text-4xl px-5 py-1 tracking-widest">ÇÃO</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3 Vertical Category Cards -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-1">
+                            <!-- Card 1: Precision Technology -> Seeds and Grains -->
+                            <div onclick="navigateTo('catalog', 'seeds')" class="cursor-pointer rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition transform hover:-translate-y-1 flex flex-col bg-agroDark group">
+                                <div class="relative h-56 overflow-hidden">
+                                    <img src="https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&w=700&q=80"
+                                         alt="Drone pulverizando lavoura"
+                                         class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-agroDark via-black/30 to-transparent"></div>
+                                    <div class="absolute bottom-3 left-3 right-3 text-white">
+                                        <p class="font-bold text-sm leading-tight">O seu cultivo<br><span class="text-lime-300">no mais alto nível!</span></p>
+                                        <p class="text-[10px] text-white/80 mt-1">Tecnologia de ponta e insumos selecionados.</p>
+                                    </div>
+                                </div>
+                                <div class="bg-agroDark py-3 px-4 text-center">
+                                    <span class="text-amber-300 font-bold text-xs sm:text-sm">AGROSYNC </span>
+                                    <span class="text-white font-semibold text-xs sm:text-sm">Precision technology &gt;&gt;</span>
+                                </div>
+                            </div>
+
+                            <!-- Card 2: Livestock Farming -->
+                            <div onclick="navigateTo('catalog', 'livestock')" class="cursor-pointer rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition transform hover:-translate-y-1 flex flex-col bg-agroDark group">
+                                <div class="relative h-56 overflow-hidden bg-emerald-900">
+                                    <img src="https://images.unsplash.com/photo-1546445317-29f4545e9d53?auto=format&fit=crop&w=700&q=80"
+                                         alt="Pecuária forte, economia viva"
+                                         class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                                    <div class="absolute inset-0 bg-gradient-to-r from-agroDark/90 via-agroDark/45 to-transparent"></div>
+                                    <div class="absolute top-4 left-3.5 max-w-[65%] text-white">
+                                        <p class="font-extrabold text-sm sm:text-base leading-tight">PECUÁRIA FORTE,<br>ECONOMIA <span class="text-lime-300">VIVA</span></p>
+                                        <p class="text-[10px] text-white/85 mt-1.5 leading-snug">Carne de qualidade, produção sustentável e genética de ponta.</p>
+                                    </div>
+                                </div>
+                                <div class="bg-agroDark py-3 px-4 text-center">
+                                    <span class="text-amber-300 font-bold text-xs sm:text-sm">AGROSYNC </span>
+                                    <span class="text-white font-semibold text-xs sm:text-sm">Livestock farming &gt;&gt;</span>
+                                </div>
+                            </div>
+
+                            <!-- Card 3: Machinery -->
+                            <div onclick="navigateTo('catalog', 'machinery')" class="cursor-pointer rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition transform hover:-translate-y-1 flex flex-col bg-agroDark group">
+                                <div class="relative h-56 overflow-hidden">
+                                    <img src="https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=700&q=80"
+                                         alt="Trator e drone agrícola"
+                                         class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-agroDark via-black/25 to-transparent"></div>
+                                    <div class="absolute bottom-3 left-3.5 right-3 text-white">
+                                        <span class="inline-block bg-black/55 backdrop-blur-xs px-2.5 py-1 rounded text-xs font-semibold leading-snug">
+                                            Mais do que equipamentos,<br>entregamos performance.
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="bg-agroDark py-3 px-4 text-center">
+                                    <span class="text-amber-300 font-bold text-xs sm:text-sm">AGROSYNC </span>
+                                    <span class="text-white font-semibold text-xs sm:text-sm">machinery &gt;&gt;</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Centered Wide Card: Weather Forecast & Precision Map -->
+                        <div class="flex justify-center pt-2 pb-6">
+                            <div onclick="navigateTo('climate-map')" class="cursor-pointer w-full max-w-xl rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition transform hover:-translate-y-1 flex flex-col bg-agroDark group">
+                                <div class="relative h-40 sm:h-44 overflow-hidden">
+                                    <img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80"
+                                         alt="Lavoura de soja e silos ao entardecer"
+                                         class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-agroDark via-transparent to-transparent"></div>
+                                </div>
+                                <div class="bg-agroDark py-3 px-5 text-center">
+                                    <span class="text-amber-300 font-bold text-xs sm:text-sm">AGROSYNC </span>
+                                    <span class="text-white font-semibold text-xs sm:text-sm">Weather forecast and climatic conditions for planting &gt;&gt;</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleHomeSearch() {
+            const q = document.getElementById('homeSearchInput')?.value?.trim() || '';
+            state.searchQuery = q;
+            if (!q) {
+                navigateTo('catalog', 'seeds');
+                return;
+            }
+            const lower = q.toLowerCase();
+            if (lower.includes('boi') || lower.includes('galinha') || lower.includes('pato') || lower.includes('porco') || lower.includes('pav') || lower.includes('papagaio')) {
+                state.catalogCategory = 'livestock';
+            } else if (lower.includes('trator') || lower.includes('colheitadeira') || lower.includes('drone') || lower.includes('escavadeira') || lower.includes('pá')) {
+                state.catalogCategory = 'machinery';
+            } else {
+                state.catalogCategory = 'seeds';
+            }
+            state.currentScreen = 'catalog';
+            render();
+        }
+
+        // SCREEN 8: Post / Create Product Listing Screen (7.png)
+        function renderPostProductScreen() {
+            return `
+                <div class="min-h-screen bg-agroLightGray flex flex-col fade-in">
+                    <!-- Dark Green Header -->
+                    <header class="bg-agroDark text-white px-4 sm:px-8 py-4 flex items-center justify-between relative shadow-md">
+                        <div class="flex items-center gap-3">
+                            <button onclick="toggleDrawer(true)" class="p-1.5 rounded-lg hover:bg-white/10" aria-label="Menu">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                            </button>
+                            <button onclick="navigateTo('home')" class="hidden sm:inline-flex items-center gap-1 text-xs font-semibold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full">
+                                <span>← Início</span>
+                            </button>
+                        </div>
+
+                        ${renderAgroLogo('header-center')}
+
+                        <button onclick="toggleDrawer(true)" class="w-10 h-10 rounded-full border-2 border-white flex items-center justify-center hover:bg-white/10 transition">
+                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                        </button>
+                    </header>
+
+                    <!-- Form Body -->
+                    <form onsubmit="event.preventDefault(); handlePublishProduct();" class="max-w-5xl w-full mx-auto px-4 sm:px-8 py-8 sm:py-12 flex-1 flex flex-col justify-between">
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+                            <!-- Left Image Upload Card -->
+                            <div class="md:col-span-4">
+                                <label for="productImageFile" class="cursor-pointer bg-white rounded-3xl h-72 sm:h-80 flex flex-col items-center justify-center p-6 text-center shadow-sm hover:shadow-md transition border-2 border-dashed border-transparent hover:border-agroLeaf overflow-hidden relative">
+                                    ${state.uploadedImagePreview
+                                        ? `<img src="${state.uploadedImagePreview}" alt="Pré-visualização" class="w-full h-full object-cover rounded-2xl">`
+                                        : `
+                                            <svg class="w-16 h-16 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+                                            </svg>
+                                            <span class="text-gray-600 font-bold text-sm">Fazer download da imagem</span>
+                                            <span class="text-xs text-gray-400 mt-1">Clique para selecionar foto</span>
+                                        `
+                                    }
+                                    <input id="productImageFile" type="file" accept="image/*" onchange="handleImageUpload(event)" class="hidden">
+                                </label>
+                            </div>
+
+                            <!-- Right Stacked White Inputs -->
+                            <div class="md:col-span-8 space-y-5">
+                                <input id="postTitle" type="text" required placeholder="Nome do produto"
+                                    class="w-full bg-white text-gray-800 placeholder-gray-500 font-semibold text-sm sm:text-base py-3.5 px-5 rounded-lg shadow-xs focus:outline-none focus:ring-2 focus:ring-agroDark">
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <input id="postPrice" type="number" step="0.01" min="0.01" required placeholder="R$ 00,00"
+                                        class="w-full bg-white text-gray-800 placeholder-gray-500 font-semibold text-sm sm:text-base py-3.5 px-5 rounded-lg shadow-xs focus:outline-none focus:ring-2 focus:ring-agroDark">
+
+                                    <select id="postCategory" class="w-full bg-white text-gray-700 font-semibold text-sm sm:text-base py-3.5 px-5 rounded-lg shadow-xs focus:outline-none focus:ring-2 focus:ring-agroDark">
+                                        <option value="seeds">Categoria: Seeds and Grains</option>
+                                        <option value="livestock">Categoria: Livestock farming</option>
+                                        <option value="machinery">Categoria: Machinery</option>
+                                    </select>
+                                </div>
+
+                                <input id="postStore" type="text" required placeholder="Nome da loja"
+                                    class="w-full bg-white text-gray-800 placeholder-gray-500 font-semibold text-sm sm:text-base py-3.5 px-5 rounded-lg shadow-xs focus:outline-none focus:ring-2 focus:ring-agroDark">
+
+                                <div class="relative flex items-center bg-white rounded-lg shadow-xs">
+                                    <span class="pl-4 text-gray-500">
+                                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                                    </span>
+                                    <input id="postLocation" type="text" required placeholder="Localização (ex: Mamborê - Paraná)"
+                                        class="w-full bg-transparent text-gray-800 placeholder-gray-500 font-semibold text-sm sm:text-base py-3.5 px-3 focus:outline-none">
+                                    <span class="pr-4 text-gray-500 font-bold">∨</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Description Box -->
+                        <div class="mt-8">
+                            <textarea id="postDescription" rows="4" required placeholder="Descrição..."
+                                class="w-full max-w-4xl bg-white text-gray-800 placeholder-gray-500 font-semibold text-sm sm:text-base p-5 rounded-lg shadow-xs focus:outline-none focus:ring-2 focus:ring-agroDark"></textarea>
+                        </div>
+
+                        <!-- Bottom Right Postar Button -->
+                        <div class="mt-8 flex justify-end">
+                            <button type="submit" class="bg-white hover:bg-agroDark hover:text-white text-gray-600 font-bold text-lg px-12 py-3.5 rounded-lg shadow-sm transition cursor-pointer">
+                                Postar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                state.uploadedImagePreview = e.target.result;
+                render();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handlePublishProduct() {
+            const title = document.getElementById('postTitle').value.trim();
+            const price = parseFloat(document.getElementById('postPrice').value);
+            const category = document.getElementById('postCategory').value;
+            const store = document.getElementById('postStore').value.trim();
+            const location = document.getElementById('postLocation').value.trim();
+            const description = document.getElementById('postDescription').value.trim();
+
+            const fallbackImages = {
+                seeds: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=80',
+                livestock: 'https://images.unsplash.com/photo-1546445317-29f4545e9d53?auto=format&fit=crop&w=800&q=80',
+                machinery: 'https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80'
+            };
+
+            const newProd = {
+                id: 'custom-' + Date.now(),
+                category,
+                title,
+                detailTitle: `${title} (${store})`,
+                location,
+                price: isNaN(price) ? 100.00 : price,
+                image: state.uploadedImagePreview || fallbackImages[category],
+                description: `${description} — Vendido por: ${store}.`
+            };
+
+            state.products.unshift(newProd);
+            state.uploadedImagePreview = null;
+            showToast(`Produto "${title}" publicado com sucesso!`);
+            navigateTo('catalog', category);
+        }
+
+        // SCREENS 9, 10, 11: Catalog Screens (Seeds and Grains, Livestock farming, machinery)
+        function renderCatalogScreen() {
+            const categoryMeta = {
+                seeds: {
+                    subtitle: 'Seeds and Grains',
+                    banners: [
+                        { title: 'Sementes Certificadas de Alta Germinação', tag: 'Safra 2026/2027', bg: 'from-emerald-900 to-agroDark' },
+                        { title: 'Frete Grátis em Grãos Selecionados', tag: 'Entrega Rápida', bg: 'from-agroDark to-lime-800' },
+                        { title: 'Tecnologia no Campo com AGRO SYNC', tag: 'Ofertas Especiais', bg: 'from-teal-900 to-agroDark' }
+                    ]
+                },
+                livestock: {
+                    subtitle: 'Livestock farming',
+                    banners: [
+                        { title: 'Genética Bovina e Criação Rural Selecionada', tag: 'Pecuária Forte', bg: 'from-agroDark to-emerald-800' },
+                        { title: 'Animais Vacinados com Documentação Completa', tag: 'Procedência Garantida', bg: 'from-stone-800 to-agroDark' },
+                        { title: 'Condições Especiais para Produtores Rurais', tag: 'AGRO SYNC Pecuária', bg: 'from-agroDark to-teal-900' }
+                    ]
+                },
+                machinery: {
+                    subtitle: 'machinery',
+                    banners: [
+                        { title: 'Tratores, Colheitadeiras e Drones Agrícolas', tag: 'Alta Performance', bg: 'from-agroDark to-slate-800' },
+                        { title: 'Financiamento Facilitado Plano Safra', tag: 'Maquinário Pesado', bg: 'from-emerald-950 to-agroDark' },
+                        { title: 'Agricultura de Precisão em Suas Mãos', tag: 'AGRO SYNC Máquinas', bg: 'from-agroDark to-lime-900' }
+                    ]
+                }
+            };
+
+            const meta = categoryMeta[state.catalogCategory] || categoryMeta.seeds;
+            const currentBanner = meta.banners[state.carouselSlide % meta.banners.length];
+
+            const filteredProducts = state.products.filter(p => {
+                const matchCat = p.category === state.catalogCategory;
+                const matchSearch = !state.searchQuery ||
+                    p.title.toLowerCase().includes(state.searchQuery.toLowerCase()) ||
+                    p.location.toLowerCase().includes(state.searchQuery.toLowerCase());
+                return matchCat && matchSearch;
+            });
+
+            return `
+                <div class="min-h-screen bg-agroLightGray flex flex-col fade-in">
+                    <!-- Top Dark Green Header -->
+                    <header class="bg-agroDark text-white px-4 sm:px-8 pt-3 pb-4 shadow-md">
+                        <div class="max-w-6xl mx-auto flex items-start justify-between">
+                            <!-- Left Hamburger -->
+                            <button onclick="toggleDrawer(true)" class="p-1.5 rounded-lg hover:bg-white/10 mt-1" aria-label="Menu">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                            </button>
+
+                            <!-- Center Logo + Subtitle + Search Bar -->
+                            <div class="flex-1 flex flex-col items-center px-3">
+                                ${renderAgroLogo('header-center', meta.subtitle)}
+
+                                <!-- White Pill Search Input -->
+                                <div class="w-full max-w-lg mt-3 relative flex items-center">
+                                    <input type="text" value="${state.searchQuery}" oninput="updateCatalogSearch(this.value)" placeholder="Buscar em ${meta.subtitle}..."
+                                        class="w-full bg-white text-gray-800 placeholder-gray-400 text-sm rounded-full py-2 pl-5 pr-10 focus:outline-none focus:ring-2 focus:ring-agroLeaf shadow-inner">
+                                    <span class="absolute right-3.5 text-gray-600">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Right Profile & Location Pin Icons -->
+                            <div class="flex flex-col items-center space-y-2.5 mt-1">
+                                <button onclick="toggleDrawer(true)" class="w-9 h-9 rounded-full border-2 border-white flex items-center justify-center hover:bg-white/10 transition" title="Conta">
+                                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                                </button>
+                                <button onclick="navigateTo('climate-map')" class="text-white hover:text-lime-300 transition" title="Clima & Mapa de Precisão">
+                                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Quick Category Switcher Pills -->
+                        <div class="max-w-4xl mx-auto mt-3 pt-2 border-t border-white/10 flex flex-wrap justify-center gap-2 text-xs">
+                            <button onclick="navigateTo('home')" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20">← Início</button>
+                            <button onclick="navigateTo('catalog', 'seeds')" class="px-3 py-1 rounded-full ${state.catalogCategory === 'seeds' ? 'bg-agroLeaf font-bold' : 'bg-white/10 hover:bg-white/20'}">Seeds & Grains</button>
+                            <button onclick="navigateTo('catalog', 'livestock')" class="px-3 py-1 rounded-full ${state.catalogCategory === 'livestock' ? 'bg-agroLeaf font-bold' : 'bg-white/10 hover:bg-white/20'}">Livestock farming</button>
+                            <button onclick="navigateTo('catalog', 'machinery')" class="px-3 py-1 rounded-full ${state.catalogCategory === 'machinery' ? 'bg-agroLeaf font-bold' : 'bg-white/10 hover:bg-white/20'}">Machinery</button>
+                            <button onclick="navigateTo('post')" class="px-3 py-1 rounded-full bg-amber-400 text-agroDark font-bold hover:bg-amber-300">+ Postar</button>
+                        </div>
+                    </header>
+
+                    <!-- Main Catalog Body -->
+                    <div class="max-w-5xl w-full mx-auto px-4 sm:px-8 py-6 space-y-8 flex-1">
+                        
+                        <!-- Banner Carrossel -->
+                        <div class="relative rounded-3xl bg-gradient-to-r ${currentBanner.bg} h-44 sm:h-52 flex flex-col items-center justify-center text-center px-8 text-white shadow-sm overflow-hidden select-none">
+                            <span class="text-xs uppercase tracking-widest bg-white/20 px-3 py-1 rounded-full font-semibold mb-2">${currentBanner.tag}</span>
+                            <h2 class="text-xl sm:text-3xl font-extrabold max-w-xl">${currentBanner.title}</h2>
+                            <p class="text-xs text-white/75 mt-2">banner carrossel • AGRO SYNC</p>
+
+                            <!-- Carousel Controls -->
+                            <button onclick="changeCarousel(-1)" class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/30 hover:bg-black/50 flex items-center justify-center text-white font-bold">‹</button>
+                            <button onclick="changeCarousel(1)" class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/30 hover:bg-black/50 flex items-center justify-center text-white font-bold">›</button>
+
+                            <div class="absolute bottom-3 flex space-x-2">
+                                ${meta.banners.map((_, idx) => `
+                                    <span class="w-2.5 h-2.5 rounded-full ${idx === (state.carouselSlide % meta.banners.length) ? 'bg-white' : 'bg-white/40'}"></span>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- 3-Column Product Grid matching Screens 9, 10, 11 -->
+                        ${filteredProducts.length === 0 ? `
+                            <div class="text-center py-12 bg-white rounded-2xl">
+                                <p class="text-gray-500 font-medium">Nenhum produto encontrado para "${state.searchQuery}".</p>
+                                <button onclick="updateCatalogSearch('')" class="mt-3 text-sm font-bold text-agroDark underline">Limpar filtro</button>
+                            </div>
+                        ` : `
+                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                                ${filteredProducts.map(prod => `
+                                    <div onclick="navigateTo('detail', '${prod.id}')" class="cursor-pointer bg-[#eaeaea] hover:bg-white rounded-2xl p-4 flex flex-col justify-between transition shadow-xs hover:shadow-lg group">
+                                        <div>
+                                            <div class="w-full h-40 rounded-2xl overflow-hidden bg-white mb-3">
+                                                <img src="${prod.image}" alt="${prod.title}"
+                                                     onerror="this.src='https://placehold.co/400x300/e5e7eb/1a380c?text=AGRO+SYNC'"
+                                                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                            </div>
+                                            <h3 class="font-semibold text-gray-900 text-sm sm:text-base leading-snug">
+                                                ${prod.title}
+                                            </h3>
+                                            <p class="text-xs text-gray-500 mt-1">
+                                                ${prod.location}
+                                            </p>
+                                        </div>
+                                        <div class="mt-3 pt-1">
+                                            <span class="text-agroPriceBlue font-semibold text-lg sm:text-xl">
+                                                ${formatCurrencyBRL(prod.price)}
+                                            </span>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `}
+                    </div>
+
+                    <!-- Bottom Gray Bar matching Mockup Footer -->
+                    <footer class="max-w-5xl w-full mx-auto px-4 sm:px-8 pb-6">
+                        <div class="h-7 bg-slate-300/80 rounded-sm"></div>
+                    </footer>
+                </div>
+            `;
+        }
+
+        function updateCatalogSearch(val) {
+            state.searchQuery = val;
+            render();
+        }
+
+        function changeCarousel(dir) {
+            state.carouselSlide = (state.carouselSlide + dir + 3) % 3;
+            render();
+        }
+
+        // SCREEN 12: Product Detail Screen (12.png - e.g. Sementes de Algodão selecionados)
+        function renderProductDetailScreen() {
+            const prod = state.selectedProduct || state.products[5];
+            const installmentValue = formatCurrencyBRL(prod.price / 10);
+
+            return `
+                <div class="min-h-screen bg-agroLightGray flex flex-col fade-in">
+                    <!-- Dark Green Top Header with Back Curved Arrow + AGRO SYNC + Search Bar -->
+                    <header class="bg-agroDark text-white px-4 sm:px-8 pt-3 pb-5 shadow-md">
+                        <div class="max-w-6xl mx-auto flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <!-- Curved Back Arrow Icon -->
+                                <button onclick="navigateTo('catalog', '${prod.category}')" class="p-1.5 rounded-full hover:bg-white/10 transition" title="Voltar ao catálogo">
+                                    <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/>
+                                    </svg>
+                                </button>
+                                ${renderAgroLogo('small')}
+                            </div>
+
+                            <button onclick="openCartModal()" class="relative p-2 rounded-full hover:bg-white/10 transition" title="Ver Carrinho">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                            </button>
+                        </div>
+
+                        <!-- Centered White Search Pill -->
+                        <form onsubmit="event.preventDefault(); navigateTo('catalog', '${prod.category}');" class="max-w-lg mx-auto mt-2">
+                            <div class="relative flex items-center">
+                                <input type="text" placeholder="Pesquisar produtos..."
+                                    class="w-full bg-white text-gray-800 placeholder-gray-400 text-sm rounded-full py-2 pl-5 pr-10 focus:outline-none">
+                                <button type="submit" class="absolute right-3.5 text-gray-600">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                </button>
+                            </div>
+                        </form>
+                    </header>
+
+                    <!-- Product Detail Card Container -->
+                    <div class="max-w-5xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10 flex-1">
+                        <div class="bg-[#eaeaea] rounded-2xl p-5 sm:p-8 shadow-xs">
+                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                                
+                                <!-- Left Column (7 cols): Large Product Image + Title + Description -->
+                                <div class="lg:col-span-7 space-y-5">
+                                    <div class="w-full h-64 sm:h-80 md:h-96 rounded-3xl overflow-hidden bg-white shadow-xs">
+                                        <img src="${prod.image}" alt="${prod.detailTitle || prod.title}"
+                                             onerror="this.src='https://placehold.co/800x500/ffffff/1a380c?text=AGRO+SYNC'"
+                                             class="w-full h-full object-cover">
+                                    </div>
+
+                                    <div>
+                                        <h1 class="text-2xl sm:text-3xl font-normal text-gray-600">
+                                            ${prod.detailTitle || prod.title}
+                                        </h1>
+                                        <p class="text-xs text-gray-500 mt-1">📍 Localização: ${prod.location}</p>
+                                    </div>
+
+                                    <div class="pt-3 space-y-2">
+                                        <h2 class="text-sm sm:text-base font-medium text-gray-600">
+                                            O que você precisa saber este produto
+                                        </h2>
+                                        <p class="text-sm text-gray-600 leading-relaxed">
+                                            ${prod.description}
+                                        </p>
+                                    </div>
+
+                                    <div class="pt-6">
+                                        <button onclick="navigateTo('catalog', '${prod.category}')" class="text-cyan-500 hover:text-cyan-700 text-xs sm:text-sm font-medium hover:underline">
+                                            Ver semelhants
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Right Column (5 cols): Price, Installments, Free Shipping, Stock, CTA Buttons -->
+                                <div class="lg:col-span-5 flex flex-col justify-between space-y-6 lg:pt-2">
+                                    <div class="space-y-1.5">
+                                        <div class="text-3xl sm:text-4xl font-normal text-agroPriceBlue">
+                                            ${formatCurrencyBRL(prod.price)}
+                                        </div>
+                                        <p class="text-sm font-medium text-agroLeaf">
+                                            10x ${installmentValue} sem juros
+                                        </p>
+                                        <p class="text-sm pt-2">
+                                            <span class="text-agroLeaf font-semibold">Frete grátis</span>
+                                            <span class="text-gray-800"> com entrega em até 7 dias</span>
+                                        </p>
+                                    </div>
+
+                                    <div class="pt-4 space-y-4">
+                                        <!-- Stock Selector -->
+                                        <div class="flex items-center space-x-2">
+                                            <label for="stockSelect" class="text-sm font-bold text-gray-900">Estoques disponível</label>
+                                            <select id="stockSelect" class="bg-transparent font-bold text-gray-900 text-sm focus:outline-none cursor-pointer">
+                                                <option value="1">1 un. ⌄</option>
+                                                <option value="2">2 un. ⌄</option>
+                                                <option value="5">5 un. ⌄</option>
+                                                <option value="10">10 un. ⌄</option>
+                                            </select>
+                                        </div>
+
+                                        <!-- Blue Pill Button: Compre agora -->
+                                        <button onclick="openBuyNowModal('${prod.id}')" class="w-full bg-agroActionBlue hover:bg-blue-700 active:scale-[0.99] text-white font-medium text-base py-3.5 px-6 rounded-full shadow transition cursor-pointer">
+                                            Compre agora
+                                        </button>
+
+                                        <!-- Gray Pill Button: Adicione ao carrinho -->
+                                        <button onclick="addToCart('${prod.id}')" class="w-full bg-agroInputGray hover:bg-gray-400 active:scale-[0.99] text-white font-medium text-base py-3.5 px-6 rounded-full shadow-xs transition flex items-center justify-center space-x-3 cursor-pointer">
+                                            <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                                <path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/>
+                                            </svg>
+                                            <span>Adicione ao carrinho</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // SCREEN 13: Climate Monitoring & Precision Mapping Dashboard (MAPAagrosyncluiza.html)
+        function renderClimateMapScreen() {
+            const farm = FARMS_DATA[mapState.currentFarmKey];
+            const w = farm.weather;
+            const initialPlot = farm.plots[mapState.selectedPlotIndex] || farm.plots[0];
+
+            return `
+                <div class="climate-map-theme min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-forest-950 fade-in">
+                    <!-- NAVBAR SUPERIOR TRANSLÚCIDA -->
+                    <header class="sticky top-0 z-40 border-b border-white/[0.08] bg-[#0a130e]/85 backdrop-blur-xl">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+                            <!-- Voltar ao AgroSync + Logo -->
+                            <div class="flex items-center gap-3 shrink-0">
+                                <button onclick="navigateTo('home')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-emerald-500 hover:text-[#0a130e] text-white border border-white/10 text-xs sm:text-sm font-bold transition-all cursor-pointer">
+                                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                                    <span>Voltar ao AgroSync</span>
+                                </button>
+                                <div class="hidden md:flex items-center gap-2.5 pl-2 border-l border-white/10">
+                                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/20 to-lime-400/10 border border-emerald-400/30 flex items-center justify-center text-lime-400">
+                                        <i data-lucide="sprout" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <span class="font-display font-extrabold text-lg tracking-tight text-white">
+                                            Agro<span class="text-emerald-400">Sync</span>
+                                        </span>
+                                        <span class="block text-[10px] font-medium text-emerald-200/60 tracking-wider uppercase">
+                                            Inteligência Agronômica
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Links de Seção (Desktop) -->
+                            <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-gray-300">
+                                <a href="#clima-hero" class="hover:text-lime-400 transition-colors">Visão Geral</a>
+                                <a href="#clima-secao" class="hover:text-lime-400 transition-colors flex items-center gap-1.5">
+                                    <i data-lucide="cloud-sun-rain" class="w-4 h-4 text-emerald-400"></i>
+                                    Agrometeorologia
+                                </a>
+                                <a href="#mapa-secao" class="hover:text-lime-400 transition-colors flex items-center gap-1.5">
+                                    <i data-lucide="map" class="w-4 h-4 text-emerald-400"></i>
+                                    Mapa de Talhões
+                                </a>
+                            </nav>
+
+                            <!-- Seletor de Propriedades + Botão Sincronizar -->
+                            <div class="flex items-center gap-2 sm:gap-3">
+                                <div class="relative">
+                                    <label for="farm-selector" class="sr-only">Selecionar Fazenda</label>
+                                    <div class="flex items-center glass-pill rounded-xl px-3 py-2 border border-white/10 hover:border-emerald-400/40 transition-colors">
+                                        <i data-lucide="map-pin" class="w-4 h-4 text-lime-400 mr-2 shrink-0"></i>
+                                        <select id="farm-selector" onchange="switchFarm(this.value)" class="bg-transparent text-xs sm:text-sm font-semibold text-white focus:outline-none cursor-pointer pr-1">
+                                            <option value="sorriso" ${mapState.currentFarmKey === 'sorriso' ? 'selected' : ''} class="bg-[#0d1812] text-white">Fazenda Santa Clara • Sorriso - MT</option>
+                                            <option value="rioverde" ${mapState.currentFarmKey === 'rioverde' ? 'selected' : ''} class="bg-[#0d1812] text-white">Fazenda Boa Esperança • Rio Verde - GO</option>
+                                            <option value="londrina" ${mapState.currentFarmKey === 'londrina' ? 'selected' : ''} class="bg-[#0d1812] text-white">Estância Araucária • Londrina - PR</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <button onclick="exportTelemetryReport()" class="hidden sm:inline-flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-lime-400 hover:from-emerald-400 hover:to-lime-300 text-[#0a130e] font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl neon-glow transition-all cursor-pointer shrink-0">
+                                    <i data-lucide="radar" class="w-4 h-4 stroke-[2.5]"></i>
+                                    <span>Sincronizar Telemetria</span>
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+
+                    <!-- HERO SECTION IMERSIVA + CARTÕES FLUTUANTES SOBREPOSTOS -->
+                    <section id="clima-hero" class="relative overflow-hidden">
+                        <div class="relative min-h-[420px] sm:min-h-[460px] flex items-center">
+                            <img
+                                src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2000&q=85"
+                                alt="Paisagem agrícola e florestal monitorada por satélite"
+                                onerror="this.style.display='none'"
+                                class="absolute inset-0 w-full h-full object-cover object-center opacity-35 scale-105"
+                            >
+                            <div class="absolute inset-0 bg-gradient-to-b from-[#0a130e]/75 via-[#0a130e]/65 to-[#0a130e]"></div>
+                            <div class="absolute inset-0 bg-gradient-to-r from-[#0a130e]/95 via-[#0a130e]/60 to-transparent"></div>
+
+                            <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-24 sm:pb-28 w-full">
+                                <div class="max-w-3xl space-y-5">
+                                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-emerald-300 text-xs font-semibold">
+                                        <span class="w-2 h-2 rounded-full bg-lime-400 animate-pulse"></span>
+                                        <span id="hero-badge-location">Estação Automática Ativa • ${farm.city}</span>
+                                    </div>
+
+                                    <h1 class="font-display font-extrabold text-3xl sm:text-5xl lg:text-[50px] text-white tracking-tight leading-[1.12]">
+                                        Monitoramento Climático e
+                                        <span class="bg-gradient-to-r from-emerald-400 to-lime-300 bg-clip-text text-transparent">
+                                            Mapeamento de Precisão
+                                        </span>
+                                    </h1>
+
+                                    <p class="text-sm sm:text-base lg:text-lg text-gray-300/90 max-w-2xl leading-relaxed">
+                                        Integração em tempo real entre estações agrometeorológicas de campo, cálculo automatizado de janela de pulverização (Delta T) e sensoriamento orbital NDVI por talhão.
+                                    </p>
+
+                                    <div class="pt-2 flex flex-wrap items-center gap-3">
+                                        <a href="#mapa-secao" class="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-[#0a130e] font-bold text-sm px-5 py-3 rounded-xl neon-glow transition-all">
+                                            <i data-lucide="layers" class="w-4 h-4 stroke-[2.5]"></i>
+                                            <span>Explorar Mapa de Talhões</span>
+                                        </a>
+                                        <a href="#clima-secao" class="inline-flex items-center gap-2 glass-pill hover:bg-white/10 text-white font-semibold text-sm px-5 py-3 rounded-xl transition-all">
+                                            <i data-lucide="thermometer" class="w-4 h-4 text-lime-400"></i>
+                                            <span>Boletim Meteorológico</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cartões Flutuantes de Resumo Rápido -->
+                        <div class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-14 sm:-mt-16">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div class="glass-card glass-card-hover rounded-2xl p-5 flex items-center justify-between">
+                                    <div>
+                                        <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Área Monitorada</span>
+                                        <div class="mt-1 flex items-baseline gap-2">
+                                            <span id="kpi-area" class="font-display font-extrabold text-2xl sm:text-3xl text-white">${farm.areaTotal}</span>
+                                            <span id="kpi-talhoes-count" class="text-xs font-semibold text-emerald-400">${farm.plots.length} talhões</span>
+                                        </div>
+                                        <p class="text-xs text-emerald-200/70 mt-1">100% cobertura orbital</p>
+                                    </div>
+                                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-400">
+                                        <i data-lucide="scan-line" class="w-6 h-6"></i>
+                                    </div>
+                                </div>
+
+                                <div class="glass-card glass-card-hover rounded-2xl p-5 flex items-center justify-between">
+                                    <div>
+                                        <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Índice NDVI Médio</span>
+                                        <div class="mt-1 flex items-baseline gap-2">
+                                            <span id="kpi-ndvi" class="font-display font-extrabold text-2xl sm:text-3xl text-lime-400">${farm.ndviAvg}</span>
+                                            <span id="kpi-ndvi-trend" class="text-xs font-semibold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full">${farm.ndviTrend}</span>
+                                        </div>
+                                        <p class="text-xs text-emerald-200/70 mt-1">Vigor vegetativo elevado</p>
+                                    </div>
+                                    <div class="w-12 h-12 rounded-2xl bg-lime-400/15 border border-lime-400/25 flex items-center justify-center text-lime-400">
+                                        <i data-lucide="leaf" class="w-6 h-6"></i>
+                                    </div>
+                                </div>
+
+                                <div class="glass-card glass-card-hover rounded-2xl p-5 flex items-center justify-between">
+                                    <div>
+                                        <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Janela Pulverização</span>
+                                        <div class="mt-1 flex items-baseline gap-2">
+                                            <span id="kpi-spray-status" class="font-display font-extrabold text-xl sm:text-2xl ${w.sprayStatus === 'IDEAL' ? 'text-emerald-400' : 'text-amber-400'}">${w.sprayStatus}</span>
+                                            <span id="kpi-delta-val" class="text-xs font-bold text-lime-300">ΔT ${w.deltaT.toFixed(1)}°C</span>
+                                        </div>
+                                        <p id="kpi-spray-desc" class="text-xs text-emerald-200/70 mt-1">${w.sprayDesc}</p>
+                                    </div>
+                                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-400">
+                                        <i data-lucide="droplets" class="w-6 h-6"></i>
+                                    </div>
+                                </div>
+
+                                <div class="glass-card glass-card-hover rounded-2xl p-5 flex items-center justify-between">
+                                    <div>
+                                        <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Previsão Chuva (7d)</span>
+                                        <div class="mt-1 flex items-baseline gap-2">
+                                            <span id="kpi-rain-7d" class="font-display font-extrabold text-2xl sm:text-3xl text-white">${farm.rain7d}</span>
+                                            <span class="text-xs font-semibold text-sky-400">75% prob.</span>
+                                        </div>
+                                        <p class="text-xs text-emerald-200/70 mt-1">Recarga hídrica favorável</p>
+                                    </div>
+                                    <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/25 flex items-center justify-center text-sky-400">
+                                        <i data-lucide="cloud-rain" class="w-6 h-6"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- CONTEÚDO PRINCIPAL DO DASHBOARD CLIMÁTICO E MAPA -->
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-14 flex-1 w-full">
+
+                        <!-- SEÇÃO DE AGROMETEOROLOGIA & CLIMA -->
+                        <section id="clima-secao" class="space-y-6 scroll-mt-24">
+                            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                                <div>
+                                    <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-400 mb-1">
+                                        <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+                                        <span>Telemetria Agrometeorológica</span>
+                                    </div>
+                                    <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">
+                                        Condições Climáticas & Janela Operacional
+                                    </h2>
+                                </div>
+                                <div class="text-xs text-gray-400 flex items-center gap-2 glass-pill px-3.5 py-2 rounded-xl self-start sm:self-auto">
+                                    <i data-lucide="clock" class="w-3.5 h-3.5 text-lime-400"></i>
+                                    <span>Atualizado em tempo real • Estação Davis Vantage Pro2</span>
+                                </div>
+                            </div>
+
+                            <!-- Alerta Climático -->
+                            <div id="weather-alert-banner" class="glass-card rounded-2xl p-4 border-l-4 ${w.sprayStatus === 'IDEAL' ? 'border-l-lime-400' : 'border-l-amber-400'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="flex items-start sm:items-center gap-3">
+                                    <div class="w-9 h-9 rounded-xl bg-lime-400/15 text-lime-400 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <h3 id="alert-title" class="text-sm font-bold text-white">${w.alertTitle}</h3>
+                                        <p id="alert-desc" class="text-xs text-gray-300 mt-0.5">${w.alertDesc}</p>
+                                    </div>
+                                </div>
+                                <span id="alert-badge" class="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full ${w.sprayStatus === 'IDEAL' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'} self-start sm:self-center shrink-0">
+                                    ${w.alertBadge}
+                                </span>
+                            </div>
+
+                            <!-- Grid Principal de Clima -->
+                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                                <!-- Card Esquerdo (5 cols) -->
+                                <div class="lg:col-span-5 glass-card rounded-3xl p-6 flex flex-col justify-between space-y-6">
+                                    <div class="flex items-start justify-between">
+                                        <div>
+                                            <span id="weather-city-label" class="text-sm font-semibold text-emerald-300">${farm.name} • ${farm.city}</span>
+                                            <div class="mt-2 flex items-start gap-2">
+                                                <span id="weather-temp" class="font-display font-extrabold text-5xl sm:text-6xl text-white tracking-tight">${w.temp}°</span>
+                                                <span class="text-lg font-bold text-emerald-400 mt-1">C</span>
+                                            </div>
+                                            <p id="weather-condition" class="text-sm font-medium text-gray-300 mt-1">${w.condition} • Sensação ${w.feelsLike}°C</p>
+                                        </div>
+                                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-lime-400/10 border border-emerald-400/25 flex items-center justify-center text-lime-300">
+                                            <i id="weather-main-icon" data-lucide="${w.icon}" class="w-9 h-9"></i>
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 border-t border-white/[0.08]">
+                                        <div class="bg-white/[0.03] rounded-xl p-3 border border-white/[0.05]">
+                                            <div class="flex items-center gap-1.5 text-xs text-gray-400">
+                                                <i data-lucide="droplet" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                                <span>Umidade</span>
+                                            </div>
+                                            <p id="metric-humidity" class="font-display font-bold text-base text-white mt-1">${w.humidity}</p>
+                                        </div>
+                                        <div class="bg-white/[0.03] rounded-xl p-3 border border-white/[0.05]">
+                                            <div class="flex items-center gap-1.5 text-xs text-gray-400">
+                                                <i data-lucide="wind" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                                <span>Vento</span>
+                                            </div>
+                                            <p id="metric-wind" class="font-display font-bold text-base text-white mt-1">${w.wind}</p>
+                                        </div>
+                                        <div class="bg-white/[0.03] rounded-xl p-3 border border-white/[0.05]">
+                                            <div class="flex items-center gap-1.5 text-xs text-gray-400">
+                                                <i data-lucide="cloud-drizzle" class="w-3.5 h-3.5 text-sky-400"></i>
+                                                <span>Chuva Hoje</span>
+                                            </div>
+                                            <p id="metric-rain" class="font-display font-bold text-base text-white mt-1">${w.rainToday}</p>
+                                        </div>
+                                        <div class="bg-white/[0.03] rounded-xl p-3 border border-white/[0.05]">
+                                            <div class="flex items-center gap-1.5 text-xs text-gray-400">
+                                                <i data-lucide="sun-medium" class="w-3.5 h-3.5 text-lime-400"></i>
+                                                <span>ETo Diária</span>
+                                            </div>
+                                            <p id="metric-eto" class="font-display font-bold text-base text-white mt-1">${w.eto}</p>
+                                        </div>
+                                        <div class="bg-white/[0.03] rounded-xl p-3 border border-white/[0.05]">
+                                            <div class="flex items-center gap-1.5 text-xs text-gray-400">
+                                                <i data-lucide="thermometer-snowflake" class="w-3.5 h-3.5 text-teal-400"></i>
+                                                <span>Pto. Orvalho</span>
+                                            </div>
+                                            <p id="metric-dew" class="font-display font-bold text-base text-white mt-1">${w.dewPoint}</p>
+                                        </div>
+                                        <div class="bg-white/[0.03] rounded-xl p-3 border border-white/[0.05]">
+                                            <div class="flex items-center gap-1.5 text-xs text-gray-400">
+                                                <i data-lucide="sprout" class="w-3.5 h-3.5 text-lime-400"></i>
+                                                <span>Molhamento</span>
+                                            </div>
+                                            <p id="metric-leaf" class="font-display font-bold text-base text-white mt-1">${w.leafWetness}</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Card Direito (7 cols): Índice Delta T + Previsão 7 Dias -->
+                                <div class="lg:col-span-7 glass-card rounded-3xl p-6 flex flex-col justify-between space-y-6">
+                                    <div class="bg-[#08100b]/80 rounded-2xl p-4 sm:p-5 border border-white/[0.07]">
+                                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                            <div>
+                                                <h3 class="font-display font-bold text-sm sm:text-base text-white">
+                                                    Índice Delta T (ΔT) • Janela de Pulverização
+                                                </h3>
+                                                <p class="text-xs text-gray-400 mt-0.5">Diferença psicrométrica entre bulbo seco e bulbo úmido (Faixa ideal: 2°C a 8°C)</p>
+                                            </div>
+                                            <div class="text-right">
+                                                <span id="delta-t-reading" class="font-display font-extrabold text-xl text-lime-400">${w.deltaT.toFixed(1)} °C</span>
+                                                <span id="delta-t-tag" class="block text-[11px] font-semibold text-emerald-400">${w.deltaStatus}</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="relative pt-2 pb-1">
+                                            <div class="h-3.5 w-full rounded-full overflow-hidden flex bg-gray-900 border border-white/10">
+                                                <div class="w-[15%] bg-sky-500/80" title="< 2°C: Risco de inversão térmica"></div>
+                                                <div class="w-[45%] bg-gradient-to-r from-emerald-500 to-lime-400" title="2°C - 8°C: Condição Ideal"></div>
+                                                <div class="w-[20%] bg-amber-400/85" title="8°C - 10°C: Atenção - Usar adjuvante"></div>
+                                                <div class="w-[20%] bg-rose-500/85" title="> 10°C: Evaporação severa - Suspender"></div>
+                                            </div>
+                                            <div id="delta-t-pointer" style="left: ${Math.min(95, Math.max(5, (w.deltaT / 12) * 100))}%;" class="absolute top-0.5 -translate-x-1/2 transition-all duration-500 flex flex-col items-center">
+                                                <div class="w-5 h-5 rounded-full bg-white border-4 border-lime-400 delta-glow"></div>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex justify-between text-[10px] font-semibold text-gray-400 mt-2">
+                                            <span>0°C (Inversão)</span>
+                                            <span class="text-emerald-400">2°C — 8°C (Ideal)</span>
+                                            <span class="text-amber-300">8°C — 10°C (Alerta)</span>
+                                            <span class="text-rose-400">&gt;10°C (Crítico)</span>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div class="flex items-center justify-between mb-3">
+                                            <h3 class="font-display font-bold text-sm text-white">Previsão Estendida (7 Dias)</h3>
+                                            <span class="text-xs text-emerald-300/80">Mín / Máx e Volume Pluviométrico</span>
+                                        </div>
+                                        <div id="forecast-7d-grid" class="grid grid-cols-2 sm:grid-cols-7 gap-2.5">
+                                            ${w.forecast.map((item, idx) => `
+                                                <div class="rounded-2xl p-3 text-center border transition-colors ${
+                                                    idx === 0
+                                                        ? 'bg-emerald-500/15 border-emerald-400/35'
+                                                        : 'bg-white/[0.03] border-white/[0.06] hover:bg-white/[0.06]'
+                                                }">
+                                                    <span class="text-xs font-bold ${idx === 0 ? 'text-lime-300' : 'text-gray-300'} block">${item.day}</span>
+                                                    <div class="my-2 flex justify-center text-emerald-400">
+                                                        <i data-lucide="${item.icon}" class="w-5 h-5"></i>
+                                                    </div>
+                                                    <div class="text-xs font-bold text-white">${item.max}° <span class="text-gray-400 font-normal">/ ${item.min}°</span></div>
+                                                    <div class="mt-1 text-[10px] font-semibold text-sky-400">${item.rain}</div>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- SEÇÃO DE MAPA INTERATIVO DE TALHÕES (LEAFLET.JS DARK MODE) -->
+                        <section id="mapa-secao" class="space-y-6 scroll-mt-24">
+                            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                                <div>
+                                    <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-lime-400 mb-1">
+                                        <i data-lucide="satellite" class="w-3.5 h-3.5"></i>
+                                        <span>Sensoriamento Remoto & GIS</span>
+                                    </div>
+                                    <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">
+                                        Mapeamento de Talhões & Vigor Vegetativo
+                                    </h2>
+                                </div>
+
+                                <div class="inline-flex flex-wrap items-center gap-1.5 glass-card p-1.5 rounded-2xl self-start lg:self-auto">
+                                    <button id="layer-btn-satellite" onclick="setMapLayer('satellite')" class="layer-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${mapState.currentLayer === 'satellite' ? 'bg-emerald-500 text-[#0a130e] shadow' : 'text-gray-300 hover:text-white'} cursor-pointer">
+                                        <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                                        <span>Satélite HD</span>
+                                    </button>
+                                    <button id="layer-btn-ndvi" onclick="setMapLayer('ndvi')" class="layer-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${mapState.currentLayer === 'ndvi' ? 'bg-emerald-500 text-[#0a130e] shadow' : 'text-gray-300 hover:text-white'} cursor-pointer">
+                                        <i data-lucide="leaf" class="w-3.5 h-3.5 text-lime-400"></i>
+                                        <span>Índice NDVI</span>
+                                    </button>
+                                    <button id="layer-btn-moisture" onclick="setMapLayer('moisture')" class="layer-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${mapState.currentLayer === 'moisture' ? 'bg-emerald-500 text-[#0a130e] shadow' : 'text-gray-300 hover:text-white'} cursor-pointer">
+                                        <i data-lucide="droplets" class="w-3.5 h-3.5 text-sky-400"></i>
+                                        <span>Umidade do Solo</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                                <!-- Contêiner do Mapa Interativo -->
+                                <div class="lg:col-span-8 glass-card rounded-3xl p-2.5 relative overflow-hidden flex flex-col min-h-[430px] sm:min-h-[520px]">
+                                    <div id="farm-map" class="w-full h-full min-h-[410px] sm:min-h-[500px] rounded-2xl overflow-hidden"></div>
+                                    <div id="map-legend" class="absolute bottom-6 left-6 z-[400] glass-card rounded-2xl px-4 py-3 border border-white/15 max-w-xs"></div>
+                                </div>
+
+                                <!-- Ficha Técnica Lateral -->
+                                <aside class="lg:col-span-4 glass-card rounded-3xl p-6 flex flex-col justify-between space-y-5">
+                                    <div class="space-y-5">
+                                        <div class="flex items-start justify-between gap-2 pb-4 border-b border-white/[0.08]">
+                                            <div>
+                                                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Ficha Técnica do Talhão</span>
+                                                <h3 id="plot-name" class="font-display font-extrabold text-xl text-white mt-0.5">${initialPlot.name}</h3>
+                                                <p id="plot-crop" class="text-xs font-medium text-lime-300 mt-1">${initialPlot.crop}</p>
+                                            </div>
+                                            <span id="plot-health-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                                                ${initialPlot.health}
+                                            </span>
+                                        </div>
+
+                                        <div>
+                                            <span class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block mb-2">Talhões da Propriedade</span>
+                                            <div id="plot-pills-container" class="grid grid-cols-2 gap-2"></div>
+                                        </div>
+
+                                        <div class="grid grid-cols-2 gap-3">
+                                            <div class="bg-white/[0.03] rounded-2xl p-3.5 border border-white/[0.06]">
+                                                <span class="text-[11px] text-gray-400 block">Área Total</span>
+                                                <span id="plot-area" class="font-display font-bold text-lg text-white mt-0.5 block">${initialPlot.area}</span>
+                                            </div>
+                                            <div class="bg-white/[0.03] rounded-2xl p-3.5 border border-white/[0.06]">
+                                                <span class="text-[11px] text-gray-400 block">Estágio Fenológico</span>
+                                                <span id="plot-stage" class="font-display font-bold text-lg text-lime-400 mt-0.5 block">${initialPlot.stage}</span>
+                                            </div>
+                                            <div class="bg-white/[0.03] rounded-2xl p-3.5 border border-white/[0.06]">
+                                                <span class="text-[11px] text-gray-400 block">NDVI / Umidade Solo</span>
+                                                <span id="plot-ndvi-moisture" class="font-display font-bold text-base text-emerald-300 mt-0.5 block">${initialPlot.ndvi.toFixed(2)} • ${initialPlot.moisture}%</span>
+                                            </div>
+                                            <div class="bg-white/[0.03] rounded-2xl p-3.5 border border-white/[0.06]">
+                                                <span class="text-[11px] text-gray-400 block">Produtividade Est.</span>
+                                                <span id="plot-yield" class="font-display font-bold text-base text-white mt-0.5 block">${initialPlot.yieldEst}</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="bg-emerald-500/[0.07] rounded-2xl p-4 border border-emerald-400/20">
+                                            <div class="flex items-center gap-2 text-xs font-bold text-lime-300 mb-1.5">
+                                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                                <span>Recomendação Agronômica</span>
+                                            </div>
+                                            <p id="plot-recommendation" class="text-xs text-gray-200 leading-relaxed">
+                                                ${initialPlot.recommendation}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <button onclick="focusSelectedPlot()" class="w-full py-3 px-4 rounded-xl bg-white/[0.06] hover:bg-emerald-500 hover:text-[#0a130e] text-white border border-white/10 hover:border-emerald-400 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                        <i data-lucide="crosshair" class="w-4 h-4"></i>
+                                        <span>Centralizar Talhão no Mapa</span>
+                                    </button>
+                                </aside>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- RODAPÉ DARK FOREST -->
+                    <footer class="border-t border-white/[0.08] bg-[#080f0b] py-8 mt-8">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-400">
+                            <div class="flex items-center gap-2.5">
+                                <i data-lucide="sprout" class="w-4 h-4 text-emerald-400"></i>
+                                <span class="font-display font-bold text-white">AgroSync</span>
+                                <span>• Plataforma de Inteligência Climática e Agricultura de Precisão</span>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <span>Dados Orbitais Sentinel-2 & Telemetria Local</span>
+                                <span class="text-emerald-400 font-semibold">• Sistema Online</span>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 6B. CLIMATE & MAP INTERACTIVE CONTROLLERS
+        // ==========================================
+        function exportTelemetryReport() {
+            const farm = FARMS_DATA[mapState.currentFarmKey];
+            showToast(`Telemetria sincronizada: ${farm.name} (${farm.city})`);
+        }
+
+        function initPrecisionMap() {
+            const mapContainer = document.getElementById('farm-map');
+            if (!mapContainer || typeof L === 'undefined') return;
+
+            if (mapState.map) {
+                mapState.map.remove();
+                mapState.map = null;
+            }
+
+            const farm = FARMS_DATA[mapState.currentFarmKey];
+            mapState.map = L.map('farm-map', {
+                center: farm.center,
+                zoom: farm.zoom,
+                zoomControl: true
+            });
+
+            mapState.baseTileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Imagens © Esri, Earthstar Geographics • AgroSync GIS',
+                maxZoom: 18
+            }).addTo(mapState.map);
+
+            setTimeout(() => {
+                if (mapState.map) mapState.map.invalidateSize();
+            }, 180);
+
+            selectPlot(mapState.selectedPlotIndex, false);
+            updateMapLegend();
+        }
+
+        function setMapLayer(layer) {
+            mapState.currentLayer = layer;
+            document.querySelectorAll('.layer-btn').forEach(btn => {
+                btn.className = 'layer-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 text-gray-300 hover:text-white cursor-pointer';
+            });
+            const activeBtn = document.getElementById(`layer-btn-${layer}`);
+            if (activeBtn) {
+                activeBtn.className = 'layer-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 bg-emerald-500 text-[#0a130e] shadow cursor-pointer';
+            }
+            renderMapPolygons();
+            updateMapLegend();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function getPlotPolygonColor(plot) {
+            if (mapState.currentLayer === 'ndvi') {
+                if (plot.ndvi >= 0.85) return '#22c55e';
+                if (plot.ndvi >= 0.75) return '#a3e635';
+                return '#f59e0b';
+            }
+            if (mapState.currentLayer === 'moisture') {
+                if (plot.moisture >= 35) return '#0ea5e9';
+                if (plot.moisture >= 28) return '#10b981';
+                return '#f97316';
+            }
+            return '#10b981';
+        }
+
+        function renderMapPolygons() {
+            if (!mapState.map) return;
+            mapState.polygonLayers.forEach(l => mapState.map.removeLayer(l));
+            mapState.polygonLayers = [];
+
+            const farm = FARMS_DATA[mapState.currentFarmKey];
+            farm.plots.forEach((plot, index) => {
+                const isSelected = index === mapState.selectedPlotIndex;
+                const color = getPlotPolygonColor(plot);
+
+                const polygon = L.polygon(plot.coords, {
+                    color: isSelected ? '#a3e635' : color,
+                    weight: isSelected ? 3.5 : 2,
+                    fillColor: color,
+                    fillOpacity: mapState.currentLayer === 'satellite' ? (isSelected ? 0.28 : 0.14) : (isSelected ? 0.58 : 0.44)
+                }).addTo(mapState.map);
+
+                polygon.bindPopup(`
+                    <div class="p-1 min-w-[180px]">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">${plot.id} • ${plot.area}</div>
+                        <div class="font-bold text-sm text-white mt-0.5">${plot.name}</div>
+                        <div class="text-xs text-gray-300 mt-1">${plot.crop}</div>
+                        <div class="mt-2 pt-2 border-t border-white/10 flex justify-between text-xs">
+                            <span>NDVI: <strong class="text-lime-400">${plot.ndvi.toFixed(2)}</strong></span>
+                            <span>Solo: <strong class="text-sky-400">${plot.moisture}%</strong></span>
+                        </div>
+                    </div>
+                `);
+
+                polygon.on('click', () => {
+                    selectPlot(index, false);
+                });
+
+                mapState.polygonLayers.push(polygon);
+            });
+        }
+
+        function updateMapLegend() {
+            const legendEl = document.getElementById('map-legend');
+            if (!legendEl) return;
+            if (mapState.currentLayer === 'satellite') {
+                legendEl.innerHTML = `
+                    <div class="text-[11px] font-bold text-white mb-1.5 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span>Perímetros Georreferenciados</span>
+                    </div>
+                    <p class="text-[11px] text-gray-300 leading-snug">Clique sobre qualquer talhão no mapa para inspecionar vigor, estágio e produtividade.</p>
+                `;
+            } else if (mapState.currentLayer === 'ndvi') {
+                legendEl.innerHTML = `
+                    <div class="text-[11px] font-bold text-white mb-2">Escala Vigor Vegetativo (NDVI)</div>
+                    <div class="space-y-1.5 text-[11px] text-gray-200">
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-[#22c55e]"></span><span>0.85 – 1.00 (Biomassa Densa)</span></div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-[#a3e635]"></span><span>0.75 – 0.84 (Desenvolvimento Bom)</span></div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-[#f59e0b]"></span><span>&lt; 0.75 (Solo Exposto / Manejo)</span></div>
+                    </div>
+                `;
+            } else {
+                legendEl.innerHTML = `
+                    <div class="text-[11px] font-bold text-white mb-2">Umidade Volumétrica do Solo (0–20cm)</div>
+                    <div class="space-y-1.5 text-[11px] text-gray-200">
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-[#0ea5e9]"></span><span>&ge; 35% (Capacidade de Campo)</span></div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-[#10b981]"></span><span>28% – 34% (Disponibilidade Ideal)</span></div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-[#f97316]"></span><span>&lt; 28% (Atenção / Déficit Hídrico)</span></div>
+                    </div>
+                `;
+            }
+        }
+
+        function selectPlot(index, openPopup = true) {
+            mapState.selectedPlotIndex = index;
+            const farm = FARMS_DATA[mapState.currentFarmKey];
+            const plot = farm.plots[index] || farm.plots[0];
+
+            const nameEl = document.getElementById('plot-name');
+            if (!nameEl) return;
+
+            nameEl.textContent = plot.name;
+            document.getElementById('plot-crop').textContent = plot.crop;
+            document.getElementById('plot-health-badge').textContent = plot.health;
+            document.getElementById('plot-area').textContent = plot.area;
+            document.getElementById('plot-stage').textContent = plot.stage;
+            document.getElementById('plot-ndvi-moisture').textContent = `${plot.ndvi.toFixed(2)} • ${plot.moisture}%`;
+            document.getElementById('plot-yield').textContent = plot.yieldEst;
+            document.getElementById('plot-recommendation').textContent = plot.recommendation;
+
+            const pillsContainer = document.getElementById('plot-pills-container');
+            pillsContainer.innerHTML = farm.plots.map((p, i) => {
+                const active = i === index;
+                return `
+                    <button onclick="selectPlot(${i}, true)" class="text-left px-3 py-2 rounded-xl text-xs font-semibold transition-all truncate cursor-pointer ${
+                        active
+                            ? 'bg-emerald-500/20 text-lime-300 border border-emerald-400/50'
+                            : 'bg-white/[0.03] text-gray-300 border border-white/[0.06] hover:bg-white/[0.07]'
+                    }">
+                        ${p.id} • ${p.area}
+                    </button>
+                `;
+            }).join('');
+
+            renderMapPolygons();
+
+            if (openPopup && mapState.polygonLayers[index]) {
+                mapState.polygonLayers[index].openPopup();
+            }
+        }
+
+        function focusSelectedPlot() {
+            if (!mapState.map || !mapState.polygonLayers[mapState.selectedPlotIndex]) return;
+            mapState.map.invalidateSize();
+            const bounds = mapState.polygonLayers[mapState.selectedPlotIndex].getBounds();
+            if (bounds && bounds.isValid()) {
+                mapState.map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+                mapState.polygonLayers[mapState.selectedPlotIndex].openPopup();
+            }
+        }
+
+        function switchFarm(farmKey) {
+            mapState.currentFarmKey = farmKey;
+            mapState.selectedPlotIndex = 0;
+            render();
+            const farm = FARMS_DATA[farmKey];
+            showToast(`Propriedade alterada para ${farm.name} (${farm.city})`);
+        }
+
+        // ==========================================
+        // 7. MASTER RENDER CONTROLLER
+        // ==========================================
+        function render() {
+            const root = document.getElementById('appRoot');
+            if (state.currentScreen !== 'climate-map' && mapState.map) {
+                mapState.map.remove();
+                mapState.map = null;
+            }
+
+            switch (state.currentScreen) {
+                case 'welcome':
+                    root.innerHTML = renderWelcomeScreen();
+                    break;
+                case 'login-user':
+                    root.innerHTML = renderLoginVariantScreen('user');
+                    break;
+                case 'login-google':
+                    root.innerHTML = renderGoogleAccountScreen();
+                    break;
+                case 'login-email':
+                    root.innerHTML = renderLoginVariantScreen('email');
+                    break;
+                case 'login-phone':
+                    root.innerHTML = renderLoginVariantScreen('phone');
+                    break;
+                case 'home':
+                    root.innerHTML = renderHomeScreen();
+                    break;
+                case 'post':
+                    root.innerHTML = renderPostProductScreen();
+                    break;
+                case 'catalog':
+                    root.innerHTML = renderCatalogScreen();
+                    break;
+                case 'detail':
+                    root.innerHTML = renderProductDetailScreen();
+                    break;
+                case 'climate-map':
+                    root.innerHTML = renderClimateMapScreen();
+                    if (window.lucide) lucide.createIcons();
+                    initPrecisionMap();
+                    break;
+                default:
+                    root.innerHTML = renderWelcomeScreen();
+            }
+            updateCartBadges();
+        }
+
+        window.addEventListener('resize', () => {
+            if (state.currentScreen === 'climate-map' && mapState.map) {
+                mapState.map.invalidateSize();
+            }
+        });
+
+        // Boot Application
+        render();
+    </script>
+</body>
+</html>
